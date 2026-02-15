@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تحدي القدرات - الخطأ السياقي نموذج 4</title>
+    <style>
+        :root { --primary: #1a252f; --secondary: #2980b9; --success: #27ae60; --danger: #c0392b; --gold: #f1c40f; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #eef2f3; margin: 0; padding: 20px; color: #2c3e50; }
+        .container { max-width: 850px; margin: auto; background: white; padding: 40px; border-radius: 25px; box-shadow: 0 15px 35px rgba(0,0,0,0.15); border-top: 10px solid var(--primary); }
+        .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #f1f1f1; padding-bottom: 20px; }
+        .school-info { font-size: 1.4em; color: var(--secondary); font-weight: bold; margin-top: 5px; }
+        .student-board { background: #f8f9fa; padding: 15px 25px; border-radius: 15px; margin-bottom: 25px; border-right: 8px solid var(--gold); display: flex; justify-content: space-between; align-items: center; }
+        .timer-display { font-weight: bold; font-size: 1.5em; color: var(--primary); background: white; padding: 8px 20px; border-radius: 12px; border: 2px solid var(--secondary); }
+        .timer-warning { color: var(--danger); border-color: var(--danger); animation: pulse 0.6s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+        .question-box h3 { background: #fdfdfd; padding: 25px; border-radius: 15px; border: 2px dashed #dcdde1; margin-top: 0; font-size: 1.3em; line-height: 1.5; }
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; list-style: none; padding: 0; }
+        .options-grid li { padding: 18px; border: 2px solid #edeff2; border-radius: 15px; cursor: pointer; text-align: center; transition: 0.3s; font-size: 1.1em; font-weight: 500; background: #fff; }
+        .options-grid li.correct-flash { background: #d4edda !important; border-color: #28a745 !important; color: #155724 !important; }
+        .options-grid li.selected { background: var(--secondary); color: white; border-color: var(--secondary); }
+        .feedback { margin-top: 25px; padding: 20px; border-radius: 15px; display: none; font-size: 1.05em; border-right: 10px solid; }
+        .btn { width: 100%; padding: 18px; border: none; border-radius: 12px; cursor: pointer; font-size: 20px; font-weight: bold; margin-top: 25px; transition: 0.3s; }
+        .btn-start { background: var(--success); color: white; }
+        .btn-next { background: var(--primary); color: white; }
+        .footer-note { text-align: center; margin-top: 40px; padding-top: 25px; border-top: 2px solid #eee; color: #7f8c8d; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🚀 تحدي الخطأ السياقي (النموذج 4)</h1>
+        <div class="school-info">ثانوية الأمير عبدالمجيد 🏫🎓</div>
+        <div style="margin-top: 10px; font-size: 1.2em; color: #34495e;">إعداد: أ / عبدالعزيز الفيفي 👨‍🏫</div>
+    </div>
+
+    <div id="start-screen">
+        <p style="text-align: center; font-size: 1.2em;">الزمن: 45 ثانية. أسئلة هذا النموذج منتقاة بدقة من ملف الإجابات الرسمي.</p>
+        <input type="text" id="name-input" placeholder="أدخل اسمك يا بطل..." style="width: 100%; padding: 18px; border-radius: 12px; border: 2px solid #ddd; margin-bottom: 20px; font-size: 16px; text-align: center;">
+        <button class="btn btn-start" onclick="initQuiz()">انطلاق للتحدي ⚡</button>
+    </div>
+
+    <div id="quiz-ui" style="display:none;">
+        <div class="student-board"><span id="student-tag"></span><div id="timer-text" class="timer-display">45 ث</div></div>
+        <div id="quiz-content"></div>
+        <button id="next-btn" class="btn btn-next" onclick="nextQuestion()" style="display:none;">السؤال التالي ⬅️</button>
+    </div>
+
+    <div id="results" style="display:none;">
+        <h2 style="text-align: center; color: var(--success);">اكتمل النموذج 4 بنجاح! 🏆</h2>
+        <div id="score-box" style="text-align: center; font-size: 2.2em; margin: 20px 0; font-weight: bold;"></div>
+        <div id="summary-list"></div>
+        <div class="footer-note">أنت تصنع مستقبلك الآن.. استمر 🌟<br><strong>أ / عبدالعزيز الفيفي</strong></div>
+    </div>
+</div>
+
+<script>
+const TIME_LIMIT = 45; 
+const quizData = [
+    { q: "من لم يكن عجبه أكمل ما فيه، كان هلاكه من أيسر ما فيه.", a: ["عجبه", "هلاكه", "أكمل", "أيسر"], c: 2, r: "الخطأ في كلمة (أكمل)، والصواب هو (أجمل) أو ما يماثلها ليكون العجب بالنقيض هو سبب الهلاك[cite: 4969, 5991]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "القلق حالة جسدية نتيجة التوتر والتوقعات السلبية وقد تكون الاضطرابات النفسية أكبر من ذلك.", a: ["جسدية", "السلبية", "الاضطرابات", "سببا"], c: 0, r: "الخطأ في (جسدية)، فالقلق في أصله حالة (نفسية) تؤثر على الجسد لاحقاً[cite: 4974, 9731]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "الصديق الوفي يغريك لتفعل ما تحاول أن تتجنبه.", a: ["الوفي", "يغريك", "تحاول", "تتجنبه"], c: 1, r: "الخطأ في (يغريك)، والصواب (يمنعك) أو (يحذرك)؛ لأن الوفي لا يغري صديقه بالسوء[cite: 4977, 6025]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "اعتماد الابن على والديه يزيد من ثقته بنفسه.", a: ["الابن", "يزيد", "والديه", "نفسه"], c: 1, r: "الخطأ في (يزيد)، والصواب (يقلل)؛ لأن الاعتماد الزائد يضعف الشخصية والاستقلالية[cite: 4986, 6025]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "السعادة لا تسلب لأنها ليست ملكاً لأحد، بل تكون إجباراً ذاتياً.", a: ["السعادة", "لا تسلب", "إجباراً", "ذاتياً"], c: 2, r: "الخطأ في (إجباراً)، والصواب (اختياراً)؛ فالسعادة تنبع من قرار الشخص واختياره[cite: 4993, 6025]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "للتهور نتيجة تقديرية فقد يودي بحياة السائق والآخرين.", a: ["تقديرية", "يودي", "الآخرين", "حياة"], c: 0, r: "الخطأ في (تقديرية)، والصواب (تدميرية) أو (وخيمة)؛ فالتهور لا ينتج تقديراً[cite: 5001, 5917]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "طالب الدنيا كشارب ماء النهر كلما شرب منه ازداد عطشاً.", a: ["النهر", "ازداد", "شارب", "الدنيا"], c: 0, r: "الخطأ في (النهر)، والصواب (البحر)؛ لأن ماء البحر المالح هو الذي يزيد العطش[cite: 5012, 9916]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "المهندسون بناة العقول، يخلصون في التشييد، ويخلصون في العطاء، فهنيئاً لهم الأجر.", a: ["المهندسون", "العقول", "التشييد", "الأجر"], c: 0, r: "الخطأ في (المهندسون)، والصواب (المعلمون)؛ فهم من يبنون العقول حقيقة[cite: 5024, 6052]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "التعلم بدون تفكير مضيعة للوقت، والتفكير بلا علم شيء قليل.", a: ["تفكير", "مضيعة", "علم", "قليل"], c: 3, r: "الخطأ في (قليل)، والصواب (خطر)؛ فالتفكير بغير علم قد يقود لنتائج كارثية[cite: 5024, 6057]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "المحسن في الظن يعيش في هم ومشقة.", a: ["المحسن", "الظن", "هم", "مشقة"], c: 0, r: "الخطأ في (المحسن)، والصواب (المسيء)؛ لأن إساءة الظن هي التي تجلب الهم[cite: 5024, 5216]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "الحب قادر على بعث أسوأ المشاعر وأكثرها ألماً.", a: ["بعث", "مشاعر", "أسوأ", "قادر"], c: 2, r: "الخطأ في (أسوأ)، والصواب (أجمل)؛ فالحب في فطرته يبعث الجمال[cite: 5113, 6087]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "الغضب ريح قوية تشعل مصباح العقل.", a: ["ريح", "قوية", "تشعل", "مصباح"], c: 2, r: "الخطأ في (تشعل)، والصواب (تطفئ)؛ فالغضب يذهب بضوء العقل وتدبيره[cite: 5117, 6107]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "الصدق فضيلة تميز الأحرار، والكذب رذيلة تلحق بالأقوياء.", a: ["فضيلة", "الأحرار", "رذيلة", "بالأقوياء"], c: 3, r: "الخطأ في (بالأقوياء)، والصواب (بالجبناء)؛ فالقوي لا يحتاج للكذب[cite: 5133, 5134]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "إن اهتمام الدول بالعلم تجعلها دولاً متخلفة حضارياً.", a: ["اهتمام", "تجعلها", "حضارياً", "متخلفة"], c: 3, r: "الخطأ في (متخلفة)، والصواب (متقدمة)؛ فالعلم أساس الرقي[cite: 5152, 5157]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "رأس العقل التدبير في الإنفاق دون بذل.", a: ["رأس", "العقل", "الإنفاق", "بذل"], c: 3, r: "الخطأ في (بذل)، والصواب (بخل) أو (إسراف)؛ التدبير يمنع التبذير[cite: 5171, 5803]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "الجلوس الخاطئ والعادات الصحية السيئة والحيوية تزيد من احتمالية الإصابة بالسمنة.", a: ["الحيوية", "الصحية", "احتمالية", "الإصابة"], c: 0, r: "الخطأ في (الحيوية)، والصواب (الخمول)؛ لأن الحيوية تقلل السمنة[cite: 5190, 7866]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "من علت همته طال همه.", a: ["من", "همته", "طال", "همه"], c: 3, r: "الخطأ في (همه)، والصواب (سؤدده) أو (مجده)؛ الهمة العالية تجلب الرفعة[cite: 5235, 5781]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "المعلم يحب الطالب المهذب الذي إذا جهل أجوبته سأل.", a: ["المهذب", "أجوبته", "المعلم", "الطالب"], c: 1, r: "الخطأ في (أجوبته)، والصواب (الجواب)؛ لأن السؤال يكون عند جهل المعلومة[cite: 5245, 5247]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "المصيبة واحدة فإذا صبر صاحبها أصبحت اثنتين.", a: ["المصيبة", "صبر", "أصبحت", "اثنتين"], c: 1, r: "الخطأ في (صبر)، والصواب (جزع)؛ فالصبر يقلل أثر المصيبة ولا يضاعفها[cite: 5277, 5976]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "العقل يزيد من العواطف ويقوم بتهذيبها.", a: ["العقل", "يزيد", "العواطف", "بتهذيبها"], c: 1, r: "الخطأ في (يزيد)، والصواب (يحد) أو (يقلل)؛ لأن العقل يوازن العاطفة ولا يشعلها[cite: 5314, 5576]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "الكرام هم الذين يفضلون الموت جوعاً على أن يحفظوا كرامتهم أو يريقوا ماء وجوههم.", a: ["يفضلون", "جوعاً", "يحفظوا", "وجوههم"], c: 2, r: "الخطأ في (يحفظوا)، والصواب (يهدروا) أو ما يشابهها؛ الكرام يموتون ليحفظوا كرامتهم[cite: 5328, 6122]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "تزينت الجنة للخطاب فجدوا في ترك المهر.", a: ["تزينت", "للخطاب", "ترك", "المهر"], c: 2, r: "الخطأ في (ترك)، والصواب (بذل)؛ فالجنة تطلب عملاً (مهراً) لا تركه[cite: 5331, 6127]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "مقاساة الفقر هو الموت الأحمر ومساعدة الناس هي العار الأكبر.", a: ["مقاساة", "الأحمر", "مساعدة", "العار"], c: 2, r: "الخطأ في (مساعدة)، والصواب (سؤال)؛ فالسؤال هو العار وليس المساعدة[cite: 5342, 5790]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "الأوسمة والألقاب تغري الرجال العظام ويسعى إليها الأشخاص الصغار.", a: ["الأوسمة", "تغري", "العظام", "الصغار"], c: 1, r: "الخطأ في (تغري)، والصواب (لا تغري)؛ فالعظام يهتمون بالجوهر لا بالمظاهر[cite: 5408, 5869]. ✨ أ / عبد العزيز الفيفي 🎓" },
+    { q: "من زاد حياؤه ذهب سروره وهان عليه الناس.", a: ["زاد", "سروره", "وهان", "الناس"], c: 1, r: "الخطأ في (سروره)، والصواب (همه)؛ فالحياء من الإيمان ويجلب الراحة[cite: 6473, 6475]. ✨ أ / عبد العزيز الفيفي 🎓" }
+];
+
+let currentPos = 0, score = 0, stdName = "", records = [], timerId = null, timeLeft = TIME_LIMIT;
+
+function initQuiz() {
+    stdName = document.getElementById('name-input').value.trim();
+    if(!stdName) return alert("الاسم مطلوب!");
+    document.getElementById('start-screen').style.display = "none";
+    document.getElementById('quiz-ui').style.display = "block";
+    document.getElementById('student-tag').innerHTML = `👤 المتحدي: <strong>${stdName}</strong>`;
+    renderQuestion();
+}
+
+function runTimer() {
+    timeLeft = TIME_LIMIT;
+    const timerBox = document.getElementById('timer-text');
+    timerBox.innerText = `${timeLeft} ث`;
+    timerBox.classList.remove('timer-warning');
+    clearInterval(timerId);
+    timerId = setInterval(() => {
+        timeLeft--;
+        timerBox.innerText = `${timeLeft} ث`;
+        if(timeLeft <= 7) timerBox.classList.add('timer-warning');
+        if(timeLeft <= 0) {
+            clearInterval(timerId);
+            handleTimeUp();
+        }
+    }, 1000);
+}
+
+function renderQuestion() {
+    const data = quizData[currentPos];
+    document.getElementById('quiz-content').innerHTML = `
+        <div style="color:#7f8c8d; font-weight:bold; margin-bottom:15px;">السؤال ${currentPos + 1} من ${quizData.length}</div>
+        <div class="question-box"><h3>${data.q}</h3></div>
+        <ul class="options-grid" id="opts">
+            ${data.a.map((opt, i) => `<li id="opt-${i}" onclick="onSelect(this, ${i})">${opt}</li>`).join('')}
+        </ul>
+        <div id="fb" class="feedback"></div>
+    `;
+    document.getElementById('next-btn').style.display = "none";
+    runTimer();
+}
+
+function onSelect(el, idx) {
+    if(document.getElementById('next-btn').style.display === "block") return;
+    clearInterval(timerId);
+    const data = quizData[currentPos];
+    const isCorrect = (idx === data.c);
+    if(isCorrect) score++;
+    records.push({q: data.q, user: data.a[idx], correct: data.a[data.c], isCorrect, r: data.r});
+    showFeedback(isCorrect, data.r);
+}
+
+function handleTimeUp() {
+    if(document.getElementById('next-btn').style.display === "block") return;
+    const data = quizData[currentPos];
+    const correctOption = document.getElementById(`opt-${data.c}`);
+    correctOption.classList.add('correct-flash');
+    records.push({q: data.q, user: "انتهى الوقت", correct: data.a[data.c], isCorrect: false, r: data.r});
+    showFeedback(false, "انتهى الوقت! لاحظ الإجابة الصحيحة.<br>" + data.r);
+}
+
+function showFeedback(isCorrect, reason) {
+    const fb = document.getElementById('fb');
+    fb.style.display = "block";
+    fb.style.borderColor = isCorrect ? "var(--success)" : "var(--danger)";
+    fb.style.background = isCorrect ? "#eafaf1" : "#fdedec";
+    fb.innerHTML = `<strong>${isCorrect ? 'أحسنت! ✅' : 'انتبه.. ❌'}</strong><br>${reason}`;
+    document.getElementById('next-btn').style.display = "block";
+}
+
+function nextQuestion() {
+    currentPos++;
+    if(currentPos < quizData.length) renderQuestion();
+    else finalize();
+}
+
+function finalize() {
+    document.getElementById('quiz-ui').style.display = "none";
+    document.getElementById('results').style.display = "block";
+    document.getElementById('score-box').innerText = `النتيجة: ${score} من ${quizData.length}`;
+    let html = "<h4>تقرير تحليل الأداء:</h4>";
+    records.forEach((rec, i) => {
+        html += `<div style="padding:15px; border-bottom:1px solid #eee; margin-bottom:12px; border-radius:12px; background:#fdfdfd; border-right: 5px solid ${rec.isCorrect?'var(--success)':'var(--danger)'}">
+            <strong>س${i+1}. ${rec.q}</strong><br>
+            اختيارك: <span style="color:${rec.isCorrect?'var(--success)':'var(--danger)'}">${rec.user}</span> | الصواب: <span style="color:var(--success)">${rec.correct}</span><br>
+            <small>💡 الشرح: ${rec.r}</small>
+        </div>`;
+    });
+    document.getElementById('summary-list').innerHTML = html;
+}
+</script>
+</body>
+</html>
